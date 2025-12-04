@@ -1,4 +1,4 @@
-(* types.ml
+(* types.mli
    Ce fichier définit l’ensemble des structures utilisées par le simulateur.
 *)
 
@@ -37,14 +37,14 @@ type intersection = {
 (* Représentation d’un véhicule individuel *)
 type vehicle = {
   id : vehicle_id;           (* Identifiant du véhicule *)
-  current_road : road_id;   (* Route sur laquelle il se trouve actuellement *)
-  position : float;         (* Distance depuis le début de la route (en mètres) *)
-  speed : float;            (* Vitesse instantanée (en m/s) *)
+  current_road : road_id;    (* Route sur laquelle il se trouve actuellement *)
+  position : float;          (* Distance depuis le début de la route (en mètres) *)
+  speed : float;             (* Vitesse instantanée (en m/s) *)
 }
 
 (* État utilisé par le modèle MDP (Markov Decision Process) *)
 type state = {
-  queue_lengths : int list;     (* Taille des files sur chaque voie entrante *)
+  queue_lengths : int list;         (* Taille des files sur chaque voie entrante *)
   light_config : light_color list;  (* Configuration actuelle des feux correspondants *)
 }
 
@@ -72,15 +72,15 @@ type simulation_trace = snapshot list
 
 (* Représentation complète du réseau routier *)
 type network = {
-  roads : road list;                (* Ensemble des routes du réseau *)
-  intersections : intersection list;(* Ensemble des intersections *)
+  roads : road list;                 (* Ensemble des routes du réseau *)
+  intersections : intersection list; (* Ensemble des intersections *)
 }
 
 (* Configuration globale d’une simulation *)
 type sim_config = {
-  network : network;             (* Structure du réseau routier *)
+  network : network;              (* Structure du réseau routier *)
   initial_vehicles : vehicle list; (* Liste initiale des véhicules *)
-  dt : float;                    (* Pas de temps de simulation (en secondes) *)
-  max_time : float;              (* Durée maximale de la simulation *)
-  random_seed : int option;      (* Graine optionnelle pour la reproductibilité *)
+  dt : float;                     (* Pas de temps de simulation (en secondes) *)
+  max_time : float;               (* Durée maximale de la simulation *)
+  random_seed : int option;       (* Graine optionnelle pour la reproductibilité *)
 }
