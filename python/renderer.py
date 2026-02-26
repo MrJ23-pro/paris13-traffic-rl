@@ -75,7 +75,67 @@ class Renderer:
                     points.append(self.gps_to_pixel(coords[0], coords[1]))
             
             if len(points) >= 2:
-                pygame.draw.lines(self.screen, (80, 80, 80), False, points, 2)
+                if road.oneway:
+                    pygame.draw.lines(self.screen, (100, 100, 150), False, points, 2)
+                    
+                    p1, p2 = points[len(points)//2 - 1], points[len(points)//2]
+                    dx, dy = p2[0] - p1[0], p2[1] - p1[1]
+                    length = math.hypot(dx, dy)
+                    if length > 0:
+                        ux, uy = dx/length, dy/length
+                        mid_x, mid_y = (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2
+                        arrow_angle = 0.5
+                        px1 = mid_x - 6 * (ux * math.cos(arrow_angle) - uy * math.sin(arrow_angle))
+                        py1 = mid_y - 6 * (ux * math.sin(arrow_angle) + uy * math.cos(arrow_angle))
+                        px2 = mid_x - 6 * (ux * math.cos(-arrow_angle) - uy * math.sin(-arrow_angle))
+                        py2 = mid_y - 6 * (ux * math.sin(-arrow_angle) + uy * math.cos(-arrow_angle))
+                        pygame.draw.polygon(self.screen, (150, 150, 200), [(mid_x, mid_y), (px1, py1), (px2, py2)])
+                else:
+                    offset = 2.0
+                    points_aller, points_retour = [], []
+                    
+                    for i in range(len(points) - 1):
+                        p1, p2 = points[i], points[i+1]
+                        dx, dy = p2[0] - p1[0], p2[1] - p1[1]
+                        length = math.hypot(dx, dy)
+                        if length > 0:
+                            nx, ny = -dy/length, dx/length
+                            aller_p1 = (p1[0] + nx * offset, p1[1] + ny * offset)
+                            aller_p2 = (p2[0] + nx * offset, p2[1] + ny * offset)
+                            retour_p1 = (p1[0] - nx * offset, p1[1] - ny * offset)
+                            retour_p2 = (p2[0] - nx * offset, p2[1] - ny * offset)
+                            points_aller.extend([aller_p1, aller_p2] if not points_aller else [aller_p2])
+                            points_retour.extend([retour_p1, retour_p2] if not points_retour else [retour_p2])
+
+                    if len(points_aller) >= 2 and len(points_retour) >= 2:
+                        pygame.draw.lines(self.screen, (120, 120, 120), False, points_aller, 1)
+                        pygame.draw.lines(self.screen, (120, 120, 120), False, points_retour, 1)
+
+                        p1, p2 = points_aller[len(points_aller)//2 - 1], points_aller[len(points_aller)//2]
+                        dx, dy = p2[0] - p1[0], p2[1] - p1[1]
+                        length = math.hypot(dx, dy)
+                        if length > 0:
+                            ux, uy = dx/length, dy/length
+                            mid_x, mid_y = (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2
+                            arrow_angle = 0.5
+                            px1 = mid_x - 4 * (ux * math.cos(arrow_angle) - uy * math.sin(arrow_angle))
+                            py1 = mid_y - 4 * (ux * math.sin(arrow_angle) + uy * math.cos(arrow_angle))
+                            px2 = mid_x - 4 * (ux * math.cos(-arrow_angle) - uy * math.sin(-arrow_angle))
+                            py2 = mid_y - 4 * (ux * math.sin(-arrow_angle) + uy * math.cos(-arrow_angle))
+                            pygame.draw.polygon(self.screen, (150, 150, 150), [(mid_x, mid_y), (px1, py1), (px2, py2)])
+
+                        p1, p2 = points_retour[len(points_retour)//2 - 1], points_retour[len(points_retour)//2]
+                        dx, dy = p1[0] - p2[0], p1[1] - p2[1] 
+                        length = math.hypot(dx, dy)
+                        if length > 0:
+                            ux, uy = dx/length, dy/length
+                            mid_x, mid_y = (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2
+                            arrow_angle = 0.5
+                            px1 = mid_x - 4 * (ux * math.cos(arrow_angle) - uy * math.sin(arrow_angle))
+                            py1 = mid_y - 4 * (ux * math.sin(arrow_angle) + uy * math.cos(arrow_angle))
+                            px2 = mid_x - 4 * (ux * math.cos(-arrow_angle) - uy * math.sin(-arrow_angle))
+                            py2 = mid_y - 4 * (ux * math.sin(-arrow_angle) + uy * math.cos(-arrow_angle))
+                            pygame.draw.polygon(self.screen, (150, 150, 150), [(mid_x, mid_y), (px1, py1), (px2, py2)])
         
         # Dessin des intersections
         for inter in self.network.intersections:
@@ -108,8 +168,8 @@ class Renderer:
             return
             
         # Position de la légende (bas gauche)
-        x, y = 10, self.height - 110
-        width, height = 220, 100
+        x, y = 10, self.height - 130
+        width, height = 240, 120
         
         # Fond semi-transparent
         s = pygame.Surface((width, height))
@@ -118,7 +178,8 @@ class Renderer:
         self.screen.blit(s, (x, y))
         
         items = [
-            ((80, 80, 80), "Route (Ligne)"),
+            ((80, 80, 80), "Route (Double sens)"),
+            ((100, 100, 150), "Route (Sens unique)"),
             ((100, 100, 100), "Intersection (Cercle gris)"),
             ((255, 50, 50), "Feu de circulation (Point rouge)"),
             ((0, 200, 200), "Passage piéton (Régulé)"),
@@ -126,10 +187,16 @@ class Renderer:
         ]
         
         for i, (color, label) in enumerate(items):
-            # Dessin de l'icône/couleur
             iy = y + 10 + i*18
-            if "Ligne" in label:
-                pygame.draw.line(self.screen, color, (x+10, iy+8), (x+25, iy+8), 2)
+            if "Route" in label:
+                if "Double" in label:
+                    pygame.draw.line(self.screen, (120, 120, 120), (x+10, iy+4), (x+25, iy+4), 1)
+                    pygame.draw.line(self.screen, (120, 120, 120), (x+10, iy+10), (x+25, iy+10), 1)
+                    pygame.draw.polygon(self.screen, (150, 150, 150), [(x+22, iy+4), (x+19, iy+2), (x+19, iy+6)])
+                    pygame.draw.polygon(self.screen, (150, 150, 150), [(x+14, iy+10), (x+17, iy+8), (x+17, iy+12)])
+                else:
+                    pygame.draw.line(self.screen, color, (x+10, iy+8), (x+25, iy+8), 2)
+                    pygame.draw.polygon(self.screen, (150, 150, 200), [(x+22, iy+8), (x+18, iy+5), (x+18, iy+11)])
             elif "Cercle" in label or "Point" in label:
                 pygame.draw.circle(self.screen, color, (x+17, iy+8), 4)
             else:

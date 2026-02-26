@@ -2,18 +2,17 @@ import json
 from models import Road, Intersection, Network, TrafficSignal, PedestrianCrossing
 
 def parse_road(data):
-    """Convertit un dictionnaire JSON en objet Road."""
     return Road(
         id=int(data["id"]),
         name=data.get("name", "Inconnue"),
         length=float(data["length"]),
         speed_limit=float(data["speed_limit"]),
         nodes=[int(n) for n in data["nodes"]],
-        next=int(data["next"]) if data["next"] is not None else -1
+        next=int(data["next"]) if data["next"] is not None else -1,
+        oneway=data.get("oneway", False)
     )
 
 def parse_intersection(data):
-    """Convertit un dictionnaire JSON en objet Intersection."""
     return Intersection(
         id=int(data["id"]),
         lat=float(data["lat"]),
@@ -35,7 +34,6 @@ def parse_crossing(data):
     )
 
 def load_network(filename):
-    """Charge le réseau complet depuis un fichier JSON."""
     with open(filename, 'r') as f:
         data = json.load(f)
     

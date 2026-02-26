@@ -5,7 +5,6 @@ from loader import load_network
 def main():
     print("=== Traffic Simulator ===")
     
-    # Chemin vers le fichier JSON
     current_dir = os.path.dirname(os.path.abspath(__file__))
     json_path = os.path.normpath(os.path.join(current_dir, "..", "data", "map_clean.json"))
     
@@ -24,11 +23,11 @@ def main():
 
     print("Initialisation des véhicules (non implémentée)")
 
-    # 3. Boucle de simulation
+    # boucle de simu
     steps = 10
     for t in range(steps + 1):
         print(f"Tick {t}...")
-        # plus tard : update positions, collisions, lights, etc.
+        # todo: update positions, collisions, feux, etc.
     
     print("Simulation terminée.")
 

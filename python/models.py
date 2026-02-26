@@ -20,6 +20,7 @@ class Road:
     speed_limit: float
     nodes: List[NodeId]
     next: NodeId
+    oneway: bool = False
     name: str = "Inconnue"
 
 @dataclass

@@ -3,10 +3,7 @@ import sys
 import math
 import os
 from utils import haversine
-
-
-# LECTURE DU FICHIER OSM
-
+# lecture depuis overpass
 if len(sys.argv) < 2:
     exit()
 
@@ -20,19 +17,16 @@ elements = osm["elements"]
 nodes = {}   # node_id → {lat, lon, tags}
 ways = []    # routes utilisables (carrossables uniquement)
 
-# Routes pour voitures -> on enleve les troitoirs , piste cyclable..etc
+# on garde que les routes carrossables
 CARROSSABLE = [
     "motorway", "trunk", "primary", "secondary",
     "tertiary", "residential", "unclassified", "service"
 ]
-
-
-# EXTRACTION DES NODES ET WAYS
-
+# extraction data
 for el in elements:
     if el["type"] == "node":
         nid = el["id"]
-        # On ne veut pas écraser un node qui a des tags par un node sans tags (doublon d'Overpass)
+        # eviter doublons overpass sans tags
         if nid not in nodes or "tags" in el:
             nodes[nid] = {
                 "lat": el["lat"],
@@ -45,23 +39,14 @@ for el in elements:
         if highway in CARROSSABLE:
             ways.append(el)
 
-
-
-# DÉTECTION DES INTERSECTIONS = nodes utilisés ≥ 2 fois
-
+# detection intersections (node vu > 1 fois)
 usage = {}
 for way in ways:
     for nid in way["nodes"]:
         usage[nid] = usage.get(nid, 0) + 1
 
 intersections = {nid for nid, count in usage.items() if count >= 2}
-
-
-
-# CONSTRUCTION DES ROUTES (ID = way.id)
-# + calcul de length + détermination de next intersection
-
-
+# creation routes
 def compute_length(node_list):
     total = 0
     for i in range(len(node_list) - 1):
@@ -70,7 +55,7 @@ def compute_length(node_list):
         total += haversine(n1["lat"], n1["lon"], n2["lat"], n2["lon"])
     return total
 
-# vitesses par défaut
+# vitesses moyenne arbitraires
 VITESSES = {
     "motorway": 33.3, 
     "trunk": 27.7,
@@ -90,7 +75,7 @@ for way in ways:
 
     length = compute_length(nlist)
 
-    # next = premier node de fin qui est une intersection
+    # la prochaine inter. = premier node (en partant de la fin) qui est une intersection
     next_inter = None
     for nid in nlist[::-1]:  # reverse
         if nid in intersections:
@@ -102,15 +87,12 @@ for way in ways:
         "name": way["tags"].get("name", "Inconnue"),
         "length": length,
         "speed_limit": VITESSES.get(highway, 11.1),
+        "oneway": way["tags"].get("oneway") == "yes",
         "nodes": nlist,
         "next": next_inter
     })
 
-
-
-# CONSTRUCTION DES INTERSECTIONS (incoming/outgoing)
-
-
+# intersections entrant/sortant
 intersections_list = []
 
 # initialisation
@@ -134,13 +116,13 @@ for road in roads:
     start = None
     end = None
 
-    # start = premier node intersection rencontré
+    # 1ere inter rencontrée
     for nid in nlist:
         if nid in intersections:
             start = nid
             break
 
-    # end = dernier node intersection rencontré
+    # derniere inter rencontrée
     for nid in reversed(nlist):
         if nid in intersections:
             end = nid
@@ -152,9 +134,7 @@ for road in roads:
 
 intersections_list = list(inter_dict.values())
 
-
-# EXTRACTION DES FEUX ET PASSAGES PIÉTONS SPÉCIFIQUES
-
+# piétons et feux
 signals_list = []
 crossings_list = []
 
@@ -175,11 +155,8 @@ for nid, ninfo in nodes.items():
         })
 
 
-
-# EXPORT FINAL POUR LE SIMULATEUR
-
-# On exporte aussi les coordonnées de tous les nodes pour pouvoir dessiner les routes avec leurs courbes
-# On s'assure que les clés sont des chaînes pour la compatibilité JSON
+# export final
+# svg des nodes pour l'affichage des courbes
 nodes_coords = {str(nid): {"lat": ninfo["lat"], "lon": ninfo["lon"]} for nid, ninfo in nodes.items()}
 
 output = {
